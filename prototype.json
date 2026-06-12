@@ -1,0 +1,121 @@
+{
+  "name": "Ujima SACCO Multi-Agent Lending Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "incoming-sms",
+        "options": {}
+      },
+      "name": "Webhook: Incoming Member SMS",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.message}}",
+              "operation": "contains",
+              "value2": "ada ya shule"
+            }
+          ]
+        }
+      },
+      "name": "Scout Agent: Context Filter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [320, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json.body.loan_amount}}",
+              "operation": "larger",
+              "value2": 15000
+            }
+          ]
+        }
+      },
+      "name": "Guardian Agent: Risk Engine",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [560, 200]
+    },
+    {
+      "parameters": {
+        "assignmentCollection": {
+          "assignments": [
+            {
+              "id": "assign_officer",
+              "name": "status",
+              "value": "Escalated to Hunter - Human Intervention Required",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Hunter Agent: Automated Context Assembler",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [800, 120]
+    },
+    {
+      "parameters": {
+        "channel": "sacco-loan-approvals",
+        "text": "= :warning: *High Priority Loan Briefing Generated*\n*Applicant:* Grace, 42, Kakamega\n*Request:* KES {{$json.body.loan_amount}}\n*Context:* Matooke Harvest Sector Alignment Verified\n*Action Required:* Manual human review and final execution.",
+        "options": {}
+      },
+      "name": "Slack Alert: Human Sign-Off Gate",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [1040, 120]
+    }
+  ],
+  "connections": {
+    "Webhook: Incoming Member SMS": {
+      "main": [
+        [
+          {
+            "node": "Scout Agent: Context Filter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scout Agent: Context Filter": {
+      "main": [
+        [
+          {
+            "node": "Guardian Agent: Risk Engine",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardian Agent: Risk Engine": {
+      "main": [
+        [
+          {
+            "node": "Hunter Agent: Automated Context Assembler",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hunter Agent: Automated Context Assembler": {
+      "main": [
+        [
+          {
+            "node": "Slack Alert: Human Sign-Off Gate",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
